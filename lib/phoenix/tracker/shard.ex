@@ -197,6 +197,7 @@ defmodule Phoenix.Tracker.Shard do
   def handle_info({:pub, :heartbeat, {name, vsn}, delta, clocks}, state) do
     state = handle_heartbeat(state, {name, vsn})
     {presences, joined, left} = State.merge(state.presences, delta)
+    {joined, left} = filter_online_diffs(presences, joined, left)
 
     {:noreply,
      state
@@ -218,6 +219,7 @@ defmodule Phoenix.Tracker.Shard do
   def handle_info({:pub, :transfer_ack, _ref, {name, _vsn}, remote_presences}, state) do
     log(state, fn -> "#{state.replica.name}: transfer_ack from #{inspect(name)}" end)
     {presences, joined, left} = State.merge(state.presences, remote_presences)
+    {joined, left} = filter_online_diffs(presences, joined, left)
 
     {:noreply,
      state
@@ -541,6 +543,11 @@ defmodule Phoenix.Tracker.Shard do
       true ->
         update_in(state.silent_periods, &(&1 + 1))
     end
+  end
+
+  defp filter_online_diffs(%State{replicas: replicas}, joined, left) do
+    {Enum.reject(joined, fn {_, _, {rep, _}} -> Map.get(replicas, rep) == :down end),
+     Enum.reject(left, fn {_, _, {rep, _}} -> Map.get(replicas, rep) == :down end)}
   end
 
   defp report_diff(state, [], []), do: state
