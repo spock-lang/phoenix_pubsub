@@ -253,7 +253,7 @@ defmodule Phoenix.Tracker.State do
         remote_context
       ) do
     {start_ctx, end_ctx} = state.range
-    known_keys = Map.keys(remote_context)
+    known_keys = List.delete(Map.keys(remote_context), remote_ref)
     pruned_clouds = Map.take(clouds, known_keys)
     pruned_start = Map.take(start_ctx, known_keys)
     pruned_end = Map.take(end_ctx, known_keys)
