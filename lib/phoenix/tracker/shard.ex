@@ -206,9 +206,9 @@ defmodule Phoenix.Tracker.Shard do
      |> push_delta_generation(delta)}
   end
 
-  def handle_info({:pub, :transfer_req, ref, {name, _vsn}, {_, clocks}}, state) do
+  def handle_info({:pub, :transfer_req, ref, {name, _vsn} = remote_ref, {_, clocks}}, state) do
     log(state, fn -> "#{state.replica.name}: transfer_req from #{inspect(name)}" end)
-    delta = DeltaGeneration.extract(state.presences, state.deltas, name, clocks)
+    delta = DeltaGeneration.extract(state.presences, state.deltas, remote_ref, clocks)
     msg = {:pub, :transfer_ack, ref, Replica.ref(state.replica), delta}
     direct_broadcast(state, name, msg)
 
